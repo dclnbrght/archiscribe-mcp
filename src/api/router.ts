@@ -1,5 +1,4 @@
 import { IncomingMessage, ServerResponse } from 'http';
-import { parse } from 'url';
 import { appService } from '../services/app';
 import { getLogger } from '../utils/logger';
 import { ResponseFormat } from '../config';
@@ -9,8 +8,12 @@ const VALID_FORMATS: ResponseFormat[] = ['markdown', 'yaml', 'json'];
 
 export class Router {
   async handle(req: IncomingMessage, res: ServerResponse) {
-    const url = parse(req.url || '', true);
+    const url = new URL(req.url || '/', 'http://localhost');
     const pathname = url.pathname || '/';
+    const getQueryValue = (name: string): string | string[] | undefined => {
+      const values = url.searchParams.getAll(name);
+      return values.length > 1 ? values : values[0];
+    };
     const logger = getLogger();
 
     if (req.method === 'GET' && pathname === '/health') {
@@ -20,7 +23,8 @@ export class Router {
       return;
     }
 
-    const formatParam = url.query?.format ? String(url.query.format) : undefined;
+    const formatValue = getQueryValue('format');
+    const formatParam = formatValue ? String(formatValue) : undefined;
     const format: ResponseFormat | undefined = formatParam && VALID_FORMATS.includes(formatParam as ResponseFormat)
       ? formatParam as ResponseFormat
       : undefined;
@@ -29,7 +33,7 @@ export class Router {
 
     try {
       if (req.method === 'GET' && pathname === '/views') {
-        const q = (url.query && (url.query.q || url.query.query)) || url.query?.query || '';
+        const q = getQueryValue('q') || getQueryValue('query') || '';
         const input = { query: String(q || ''), format: effectiveFormat };
         const out = await logger.auditHttpInvocation(
           'GET', '/views', input, 
@@ -55,8 +59,8 @@ export class Router {
       }
 
       if (req.method === 'GET' && pathname === '/elements') {
-        const q = (url.query && (url.query.q || url.query.query)) || url.query?.query || '';
-        const type = url.query?.type || '';
+        const q = getQueryValue('q') || getQueryValue('query') || '';
+        const type = getQueryValue('type') || '';
         const input = { query: String(q || ''), type: String(type || ''), format: effectiveFormat };
         const out = await logger.auditHttpInvocation(
           'GET', '/elements', input, 
