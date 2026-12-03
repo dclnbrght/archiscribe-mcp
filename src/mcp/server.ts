@@ -19,7 +19,7 @@ export async function createMcpServer() {
     console.info('MCP: initialising server');
     logger.log('info', 'mcp.init', { message: 'initialising server' });
     
-    const server = new McpServer(
+    const server: SdkServer = new McpServer(
       { name: 'ArchiScribe MCP', version: '1.0.0' }, 
       { capabilities: { tools: { listChanged: true } } }
     );
